@@ -816,11 +816,7 @@ function Enquiry() {
 
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
-<<<<<<< HEAD
-  const [busy, setbusy] = useState(false);
-=======
-  const [busy] = useState(false);
->>>>>>> 6365d3c684c280dd1da7378509cdfc2b838f6ebe
+  const [busy, setBusy] = useState(false);
   const [faq, setFaq] = useState<number | null>(null);
 
   useEffect(() => {
@@ -832,107 +828,66 @@ function Enquiry() {
     }
   }, []);
 
-<<<<<<< HEAD
-  
-async function submit(event: FormEvent<HTMLFormElement>) {
-  event.preventDefault();
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
 
-  const form = event.currentTarget;
-  const fields = new FormData(form);
+    const form = event.currentTarget;
+    const fields = new FormData(form);
 
-  // Spam protection
-  if (fields.get('website')) return;
+    // Quietly ignore automated submissions caught by the hidden honeypot field.
+    if (fields.get('website')) return;
 
-  // EmailJS credentials from Vercel environment variables
-  const serviceId = import.meta.env.VITE_EMAILJS_SERVICE_ID;
-  const templateId = import.meta.env.VITE_EMAILJS_TEMPLATE_ID;
-  const publicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY;
+    const serviceId = import.meta.env.VITE_EMAILJS_SERVICE_ID;
+    const templateId = import.meta.env.VITE_EMAILJS_TEMPLATE_ID;
+    const publicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY;
 
-  if (!serviceId || !templateId || !publicKey) {
-    setError(
-      'Email service is not configured. Please contact us directly at ' +
-      company.email
-    );
-    return;
-  }
+    if (!serviceId || !templateId || !publicKey) {
+      setError('The enquiry service is not configured yet. Please contact us directly at ' + company.email + '.');
+      return;
+    }
 
-  setError('');
-  setBusy(true);
+    setError('');
+    setBusy(true);
 
-  const templateParams = {
-    name: String(fields.get('name') || '').trim(),
-    email: String(fields.get('email') || '').trim(),
-    phone: String(fields.get('phone') || '').trim(),
-    interest: interest,
-    message: String(fields.get('message') || '').trim(),
-    reply_to: String(fields.get('email') || '').trim(),
-    subject: `FIDA enquiry: ${interest}`,
-    page_url: window.location.href,
-  };
+    const templateParams = {
+      name: String(fields.get('name') || '').trim(),
+      email: String(fields.get('email') || '').trim(),
+      phone: String(fields.get('phone') || '').trim(),
+      interest,
+      message: String(fields.get('message') || '').trim(),
+      reply_to: String(fields.get('email') || '').trim(),
+      subject: `FIDA enquiry: ${interest}`,
+      page_url: window.location.href,
+    };
 
-  try {
-    const response = await fetch(
-      'https://api.emailjs.com/api/v1.0/email/send',
-      {
+    try {
+      const response = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           service_id: serviceId,
           template_id: templateId,
           user_id: publicKey,
           template_params: templateParams,
         }),
+      });
+
+      if (!response.ok) {
+        const details = await response.text();
+        console.error('EmailJS request failed:', response.status, details);
+        throw new Error('EmailJS could not send the enquiry.');
       }
-    );
 
-    if (!response.ok) {
-      const details = await response.text();
-      console.error('EmailJS error:', details);
-      throw new Error('Email could not be sent.');
+      setStatus('Your enquiry has been sent successfully. Our team will be in touch soon.');
+      form.reset();
+    } catch (sendError) {
+      console.error('FIDA enquiry email failed:', sendError);
+      setError('We could not send your enquiry right now. Please try again or contact us directly at ' + company.email + '.');
+    } finally {
+      setBusy(false);
     }
-
-    setStatus(
-      'Your enquiry has been sent successfully. Our team will be in touch soon.'
-    );
-
-    form.reset();
-
-  } catch (sendError) {
-    console.error('FIDA email error:', sendError);
-
-    setError(
-      'Unable to send your enquiry. Please try again or contact us directly at ' +
-      company.email
-    );
-
-  } finally {
-    setBusy(false);
-  }
-}
-
-
-=======
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const fields = new FormData(event.currentTarget);
-    if (fields.get('website')) return;
-
-    setError('');
-    const body = [
-      `Name: ${fields.get('name')}`,
-      `Email: ${fields.get('email')}`,
-      `Phone / WhatsApp: ${fields.get('phone')}`,
-      `Interested in: ${interest}`,
-      '',
-      String(fields.get('message') || ''),
-    ].join('\n');
-    const subject = `FIDA enquiry: ${interest}`;
-    window.location.href = `mailto:${company.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   }
 
->>>>>>> 6365d3c684c280dd1da7378509cdfc2b838f6ebe
   const defaultInterests = [
     'A piece from the collection',
     'Wholesale & export',
@@ -1037,11 +992,7 @@ async function submit(event: FormEvent<HTMLFormElement>) {
               className="enquiry-form"
             >
               <p className="notice">
-<<<<<<< HEAD
                 Your enquiry will be sent directly to the FIDA team.
-=======
-                Submitting opens an email to {company.email} with your enquiry details.
->>>>>>> 6365d3c684c280dd1da7378509cdfc2b838f6ebe
               </p>
 
               <div className="form-row">
