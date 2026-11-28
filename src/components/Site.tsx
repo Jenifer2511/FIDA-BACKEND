@@ -816,7 +816,11 @@ function Enquiry() {
 
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
+<<<<<<< HEAD
   const [busy, setbusy] = useState(false);
+=======
+  const [busy] = useState(false);
+>>>>>>> 6365d3c684c280dd1da7378509cdfc2b838f6ebe
   const [faq, setFaq] = useState<number | null>(null);
 
   useEffect(() => {
@@ -828,6 +832,7 @@ function Enquiry() {
     }
   }, []);
 
+<<<<<<< HEAD
   
 async function submit(event: FormEvent<HTMLFormElement>) {
   event.preventDefault();
@@ -908,6 +913,26 @@ async function submit(event: FormEvent<HTMLFormElement>) {
 }
 
 
+=======
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    if (fields.get('website')) return;
+
+    setError('');
+    const body = [
+      `Name: ${fields.get('name')}`,
+      `Email: ${fields.get('email')}`,
+      `Phone / WhatsApp: ${fields.get('phone')}`,
+      `Interested in: ${interest}`,
+      '',
+      String(fields.get('message') || ''),
+    ].join('\n');
+    const subject = `FIDA enquiry: ${interest}`;
+    window.location.href = `mailto:${company.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  }
+
+>>>>>>> 6365d3c684c280dd1da7378509cdfc2b838f6ebe
   const defaultInterests = [
     'A piece from the collection',
     'Wholesale & export',
@@ -1012,7 +1037,11 @@ async function submit(event: FormEvent<HTMLFormElement>) {
               className="enquiry-form"
             >
               <p className="notice">
+<<<<<<< HEAD
                 Your enquiry will be sent directly to the FIDA team.
+=======
+                Submitting opens an email to {company.email} with your enquiry details.
+>>>>>>> 6365d3c684c280dd1da7378509cdfc2b838f6ebe
               </p>
 
               <div className="form-row">
