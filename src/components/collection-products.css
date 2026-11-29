@@ -148,8 +148,12 @@
 .site .collection-category-card:focus-visible { outline: 2px solid var(--gold); outline-offset: 5px; }
 .site .collection-category-photo { width: 100%; height: clamp(190px, 22vw, 300px); overflow: hidden; background: #e9dfd1; }
 .site .collection-category-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 35%; transition: transform .25s ease; }
+.site .collection-women-wear-categories .collection-category-photo { height: auto; aspect-ratio: 4 / 5; }
+.site .collection-women-wear-categories .collection-category-photo img { object-fit: contain; object-position: center; }
+.site .collection-women-wear-categories .collection-category-card:hover .collection-category-photo img { transform: none; }
 .site .collection-category-card.is-featured .collection-category-photo { height: clamp(220px, 30vw, 350px); }
 .site .collection-category-card:hover .collection-category-photo img { transform: scale(1.02); }
+.site .collection-women-wear-categories .collection-category-card:hover .collection-category-photo img { transform: none; }
 .site .collection-category-caption { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 19px 20px; }
 .site .collection-category-caption h2 { margin: 0; font: 500 clamp(20px, 2vw, 28px)/1.3 var(--serif); }
 .site .collection-category-caption p { margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
@@ -170,9 +174,6 @@
   .site .collection-main-categories { grid-template-columns: 1fr; }
   .site .collection-women-categories { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .site .collection-category-photo { height: 190px; }
-  .site .collection-women-wear-categories .collection-category-photo { height: auto; aspect-ratio: 4 / 5; }
-  .site .collection-women-wear-categories .collection-category-photo img { object-fit: contain; object-position: center; }
-  .site .collection-women-wear-categories .collection-category-card:hover .collection-category-photo img { transform: none; }
   .site .collection-category-caption { padding: 14px; }
   .site .collection-category-caption h2 { font-size: 20px; }
   .site .collection-category-caption p { font-size: 12px; }
