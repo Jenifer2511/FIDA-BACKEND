@@ -148,7 +148,7 @@
 .site .collection-category-card:focus-visible { outline: 2px solid var(--gold); outline-offset: 5px; }
 .site .collection-category-photo { width: 100%; height: clamp(190px, 22vw, 300px); overflow: hidden; background: #e9dfd1; }
 .site .collection-category-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 35%; transition: transform .25s ease; }
-.site .collection-women-wear-categories .collection-category-photo { height: auto; aspect-ratio: 4 / 5; }
+.site .collection-women-wear-categories .collection-category-photo { height: auto; aspect-ratio: 2 / 3; }
 .site .collection-women-wear-categories .collection-category-photo img { object-fit: contain; object-position: center; }
 .site .collection-women-wear-categories .collection-category-card:hover .collection-category-photo img { transform: none; }
 .site .collection-category-card.is-featured .collection-category-photo { height: clamp(220px, 30vw, 350px); }
