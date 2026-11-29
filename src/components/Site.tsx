@@ -56,6 +56,8 @@ const nav = [
   ['Contact', '/contact', 'contact'],
 ] as const;
 
+const enquiryContactEmail = 'adminfidafashions@gmail.com';
+
 const FIDA_CATEGORIES = [
   'Kurtis',
   'Lehengas',
@@ -254,7 +256,9 @@ function Header({ page }: { page: Page }) {
   );
 }
 
-function Footer() {
+function Footer({ page }: { page: Page }) {
+  const email = page === 'enquiry' ? enquiryContactEmail : company.email;
+
   return (
     <footer className="footer">
       <div className="footer-top">
@@ -292,8 +296,8 @@ function Footer() {
         <div>
           <p className="eyebrow">SAY HELLO</p>
 
-          <a href={`mailto:${company.email}`}>
-            {company.email}
+          <a href={`mailto:${email}`}>
+            {email}
           </a>
 
           <a href={`tel:${company.tel}`}>
@@ -392,6 +396,70 @@ function useProducts() {
   }, []);
 
   return { products, error, loading };
+}
+
+type StorefrontCategory = {
+  id: string;
+  name: string;
+  parent: 'women' | 'accessories';
+};
+
+function useCategories() {
+  const [categories, setCategories] = useState<StorefrontCategory[]>([]);
+  const [error, setError] = useState('');
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+
+    async function refresh() {
+      try {
+        const response = await fetch('/api/categories', {
+          headers: { Accept: 'application/json' },
+          cache: 'no-store',
+        });
+        const data = await response.json().catch(() => null);
+        if (!response.ok) {
+          throw new Error(data?.error || 'Category sync is temporarily unavailable.');
+        }
+        if (
+          !Array.isArray(data) ||
+          data.some(category =>
+            !category ||
+            typeof category.id !== 'string' ||
+            typeof category.name !== 'string' ||
+            !['women', 'accessories'].includes(category.parent),
+          )
+        ) {
+          throw new Error('The category list returned an invalid response.');
+        }
+        if (active) {
+          setCategories(data as StorefrontCategory[]);
+          setError('');
+          setLoaded(true);
+        }
+      } catch (reason) {
+        if (active) {
+          setError(reason instanceof Error ? reason.message : 'Could not load categories.');
+        }
+      }
+    }
+
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') void refresh();
+    };
+
+    void refresh();
+    window.addEventListener('focus', refreshWhenVisible);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+    return () => {
+      active = false;
+      window.removeEventListener('focus', refreshWhenVisible);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
+    };
+  }, []);
+
+  return { categories, error, loaded };
 }
 
 function ProductCard({
@@ -621,11 +689,14 @@ function Home() {
 
 function Products() {
   const { products, error, loading } = useProducts();
+  const { categories: databaseCategories, error: categoriesError, loaded: categoriesLoaded } = useCategories();
   const ROOT = 'Collections';
   const WOMEN = 'Women’s Wear';
   const normalise = (value: string) => value.trim().toLowerCase().replace(/[’']/g, '');
   const canonical = (value: string) => {
     const key = normalise(value);
+    const registered = databaseCategories.find(category => normalise(category.name) === key);
+    if (registered) return registered.name;
     if (['accessories', 'accessory', 'bags', 'handbags'].includes(key)) return 'Accessories';
     if (['saree', 'sarees'].includes(key)) return 'Sarees';
     if (['off saree', 'off sarees'].includes(key)) return 'Off Sarees';
@@ -656,22 +727,40 @@ function Products() {
 
   const womenCategories = Array.from(
   new Set<string>([
-    ...FIDA_CATEGORIES.filter(category => category !== 'Accessories'),
+    ...(categoriesLoaded
+      ? databaseCategories
+          .filter(category => category.parent === 'women')
+          .map(category => canonical(category.name))
+      : FIDA_CATEGORIES.filter(category => category !== 'Accessories')),
 
     ...products
       .map(product => canonical(product.category))
       .filter(
         category =>
           category &&
+          !databaseCategories.some(
+            registered =>
+              registered.parent === 'accessories' &&
+              normalise(registered.name) === normalise(category),
+          ) &&
           !['Accessories', 'Off Sarees', WOMEN, ROOT].includes(category),
       ),
   ]),
 ).filter(
-  category =>
-    !['frock', 'frocks', 'blouse', 'blouses'].includes(
-      normalise(category),
-    ),
+  category => {
+    const isRegisteredWomenCategory = databaseCategories.some(
+      registered =>
+        registered.parent === 'women' &&
+        normalise(registered.name) === normalise(category),
+    );
+    return isRegisteredWomenCategory || !['frock', 'frocks', 'blouse', 'blouses'].includes(normalise(category));
+  },
 );
+  const accessorySubcategories = Array.from(new Set(
+    databaseCategories
+      .filter(category => category.parent === 'accessories')
+      .map(category => category.name),
+  ));
   const isCategoryPage = filter !== ROOT && filter !== WOMEN;
   const belongsTo = (product: Product, category: string) => {
     const value = canonical(product.category);
@@ -720,7 +809,12 @@ const categoryImage = (category: string) => {
   return (
     products.find(
       product => belongsTo(product, category) && product.image,
-    )?.image || fallbackImage(category)
+    )?.image ||
+    (accessorySubcategories.some(
+      subcategory => normalise(subcategory) === normalise(category),
+    )
+      ? fallbackImage('Accessories')
+      : fallbackImage(category))
   );
 };
 
@@ -777,6 +871,7 @@ const categoryImage = (category: string) => {
         </nav>
 
         {error && <p className="notice">Live product updates are temporarily unavailable. Showing the saved catalogue. <button type="button" onClick={() => window.location.reload()}>Try again</button></p>}
+        {categoriesError && <p className="notice">New categories could not be synced. Existing categories remain available. <button type="button" onClick={() => window.location.reload()}>Try again</button></p>}
 
         {selectedId ? (
           selectedProduct ? <ProductDetail product={selectedProduct} onBack={() => navigate(filter)} />
@@ -790,6 +885,13 @@ const categoryImage = (category: string) => {
           <div className="collection-category-grid collection-women-categories">
             {womenCategories.map(category => renderCategoryCard(category, categoryImage(category), 'Explore this category'))}
           </div>
+        ) : filter === 'Accessories' && accessorySubcategories.length ? (
+          <>
+            <div className="collection-category-grid collection-women-categories">
+              {accessorySubcategories.map(category => renderCategoryCard(category, categoryImage(category), 'Explore this category'))}
+            </div>
+            {visible.length > 0 && <section className="collection-category-section"><h2 className="eyebrow">Accessories</h2>{renderProductGrid(visible)}</section>}
+          </>
         ) : (
           <>
             <div className="collection-toolbar collection-product-toolbar">
@@ -842,7 +944,7 @@ function Enquiry() {
     const publicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY;
 
     if (!serviceId || !templateId || !publicKey) {
-      setError('The enquiry service is not configured yet. Please contact us directly at ' + company.email + '.');
+      setError('The enquiry service is not configured yet. Please contact us directly at ' + enquiryContactEmail + '.');
       return;
     }
 
@@ -882,7 +984,7 @@ function Enquiry() {
       form.reset();
     } catch (sendError) {
       console.error('FIDA enquiry email failed:', sendError);
-      setError('We could not send your enquiry right now. Please try again or contact us directly at ' + company.email + '.');
+      setError('We could not send your enquiry right now. Please try again or contact us directly at ' + enquiryContactEmail + '.');
     } finally {
       setBusy(false);
     }
@@ -1457,7 +1559,7 @@ export function Site({ page }: { page: Page }) {
         )}
       </main>
 
-      <Footer />
+      <Footer page={page} />
     </div>
   );
 }

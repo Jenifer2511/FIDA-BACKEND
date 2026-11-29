@@ -16,6 +16,7 @@ import {
   Plus,
   Search,
   ShieldCheck,
+  Tags,
   Trash2,
   Upload,
   X,
@@ -36,11 +37,13 @@ type ProductDraft = {
 };
 
 type View = 'all' | 'published' | 'drafts' | 'archived';
+type Category = { id: string; name: string; parent: 'women' | 'accessories'; product_count: number };
 
 const TOKEN_KEY = 'fida_admin_session';
 const categorySuggestions = [
   'Kurtis', 'Lehengas', 'Off Sarees', 'Daily Wears', 'Premium Abayas',
   'Wedding Collections', 'Premium Collections', 'Kids Collections', 'Frocks', 'Blouses',
+  'Accessories',
 ];
 
 const emptyDraft = (): ProductDraft => ({
@@ -81,14 +84,21 @@ export function AdminSite() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(false);
   const [dbConnected, setDbConnected] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [categorySaving, setCategorySaving] = useState(false);
   const [busyId, setBusyId] = useState('');
   const [view, setView] = useState<View>('all');
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<Product | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
+  const [categoryEditorOpen, setCategoryEditorOpen] = useState(false);
+  const [editingCategory, setEditingCategory] = useState<Category | null>(null);
+  const [categoryName, setCategoryName] = useState('');
+  const [categoryParent, setCategoryParent] = useState<Category['parent']>('women');
+  const [categoryError, setCategoryError] = useState('');
   const [draft, setDraft] = useState<ProductDraft>(emptyDraft);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState('');
@@ -109,6 +119,7 @@ export function AdminSite() {
   useEffect(() => {
     if (!token) {
       setProducts([]);
+      setCategories([]);
       setDbConnected(false);
       return;
     }
@@ -133,10 +144,25 @@ export function AdminSite() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
+  useEffect(() => {
+    if (!token) return;
+    let active = true;
+    fetch('/api/categories', { cache: 'no-store' })
+      .then(readResponse<Category[]>)
+      .then(data => { if (active) setCategories(data); })
+      .catch(reason => {
+        if (active) {
+          setCategoryError(reason instanceof Error ? reason.message : 'Could not load categories.');
+        }
+      });
+    return () => { active = false; };
+  }, [token]);
+
   function clearSession() {
     sessionStorage.removeItem(TOKEN_KEY);
     setToken('');
     setProducts([]);
+    setCategories([]);
     setDbConnected(false);
   }
 
@@ -167,6 +193,73 @@ export function AdminSite() {
     } catch (reason) {
       setDbConnected(false);
       throw reason;
+    }
+  }
+
+  async function saveCategory(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setCategorySaving(true);
+    setCategoryError('');
+    setError('');
+    try {
+      const category = await request<Category>(
+        editingCategory
+          ? `/api/categories?id=${encodeURIComponent(editingCategory.id)}`
+          : '/api/categories',
+        {
+        method: editingCategory ? 'PUT' : 'POST',
+        body: JSON.stringify({ name: categoryName.trim(), parent: categoryParent }),
+        }
+      );
+      setCategories(current => {
+        const next = editingCategory
+          ? current.map(item => item.id === category.id ? category : item)
+          : [...current, category];
+        return next.sort((a, b) => a.parent.localeCompare(b.parent) || a.name.localeCompare(b.name));
+      });
+      setCategoryName('');
+      setEditingCategory(null);
+      setNotice(`“${category.name}” ${editingCategory ? 'updated' : 'added'} under ${category.parent === 'women' ? 'Women’s Wear' : 'Accessories'}.`);
+      if (editingCategory) {
+        try {
+          await loadProducts();
+        } catch (refreshReason) {
+          const detail = refreshReason instanceof Error ? refreshReason.message : 'Unknown refresh error.';
+          setError(`The category was updated, but the product list could not refresh: ${detail}`);
+        }
+      }
+    } catch (reason) {
+      setCategoryError(reason instanceof Error ? reason.message : 'Could not save the category.');
+    } finally {
+      setCategorySaving(false);
+    }
+  }
+
+  function openCategoryEditor(category?: Category) {
+    setEditingCategory(category || null);
+    setCategoryName(category?.name || '');
+    setCategoryParent(category?.parent || 'women');
+    setCategoryError('');
+    setCategoryEditorOpen(true);
+  }
+
+  async function deleteCategory(category: Category) {
+    if (category.product_count > 0) {
+      setCategoryError('Move all products to another category before deleting this category.');
+      return;
+    }
+    if (!window.confirm(`Delete the “${category.name}” category?`)) return;
+    setCategoryError('');
+    try {
+      await request(`/api/categories?id=${encodeURIComponent(category.id)}`, { method: 'DELETE' });
+      setCategories(current => current.filter(item => item.id !== category.id));
+      if (editingCategory?.id === category.id) {
+        setEditingCategory(null);
+        setCategoryName('');
+      }
+      setNotice(`“${category.name}” category deleted.`);
+    } catch (reason) {
+      setCategoryError(reason instanceof Error ? reason.message : 'Could not delete the category.');
     }
   }
 
@@ -344,6 +437,11 @@ export function AdminSite() {
     const haystack = `${product.name} ${product.category} ${product.description}`.toLowerCase();
     return matchesView && haystack.includes(search.trim().toLowerCase());
   }), [products, search, view]);
+  const availableCategories = Array.from(new Set([
+    ...categorySuggestions,
+    ...categories.map(category => category.name),
+    ...products.map(product => product.category),
+  ]));
 
   if (!token) {
     return (
@@ -384,11 +482,11 @@ export function AdminSite() {
       <section className="admin-main">
         <header className="admin-topbar">
           <div><p className="admin-kicker">FIDA / COMMERCE</p><p className="admin-breadcrumb">Studio <span>/</span> Product catalogue</p></div>
-          <div className="admin-topbar-actions"><span className="admin-secure-tag"><ShieldCheck size={15} /> Secure session</span><button className="admin-primary-button admin-add-button" onClick={openNewProduct}><Plus size={17} /> Add product</button></div>
+          <div className="admin-topbar-actions"><span className="admin-secure-tag"><ShieldCheck size={15} /> Secure session</span><button className="admin-secondary-button" onClick={() => openCategoryEditor()}><Tags size={16} /> Manage categories</button><button className="admin-primary-button admin-add-button" onClick={openNewProduct}><Plus size={17} /> Add product</button></div>
         </header>
 
         <div className="admin-content">
-          <div className="admin-page-heading"><div><p className="admin-kicker">THE COLLECTION</p><h1>Product <em>studio.</em></h1><p>Manage what customers discover on the FIDA storefront.</p></div><a className="admin-preview-link" href="/products" target="_blank" rel="noreferrer"><Eye size={16} /> Preview live collection <ArrowRight size={15} /></a></div>
+          <div className="admin-page-heading"><div><p className="admin-kicker">THE COLLECTION</p><h1>Product <em>studio.</em></h1><p>Manage what customers discover on the FIDA storefront.</p></div></div>
 
           {error && <div className="admin-alert admin-alert-wide" role="alert"><CircleAlert size={17} />{error}<button onClick={() => setError('')} aria-label="Dismiss error"><X size={16} /></button></div>}
           {notice && <div className="admin-success" role="status"><Check size={17} />{notice}<button onClick={() => setNotice('')} aria-label="Dismiss message"><X size={16} /></button></div>}
@@ -433,13 +531,28 @@ export function AdminSite() {
           <form className="admin-editor-form" onSubmit={saveProduct}>
             <div className="admin-editor-layout">
               <div className="admin-editor-fields">
-                <div className="admin-form-grid"><label className="admin-form-field admin-field-full">Product name<input value={draft.name} maxLength={160} onChange={event => updateDraft('name', event.target.value)} placeholder="e.g. Ivory Embroidered Lehenga" required /></label><label className="admin-form-field">Category<input list="fida-product-categories" value={draft.category} maxLength={100} onChange={event => updateDraft('category', event.target.value)} placeholder="Choose or enter a category" required /><datalist id="fida-product-categories">{categorySuggestions.map(category => <option value={category} key={category} />)}</datalist></label><label className="admin-form-field">Price / display label<input value={draft.price} maxLength={100} onChange={event => updateDraft('price', event.target.value)} placeholder="e.g. ₹12,500 or On enquiry" /><small>Leave blank to show “Details & availability on enquiry”.</small></label><label className="admin-form-field admin-field-full">Product description<textarea value={draft.description} maxLength={8000} onChange={event => updateDraft('description', event.target.value)} rows={4} placeholder="Describe the silhouette, fabric, craft and details…" /></label><label className="admin-form-field admin-field-full">Image URL<input value={draft.image} onChange={event => { updateDraft('image', event.target.value); setImageFile(null); }} placeholder="https://… or /assets/products/…" /><small>Use an HTTPS image URL, or upload a file below. Local uploads are stored in PostgreSQL.</small></label></div>
+                <div className="admin-form-grid"><label className="admin-form-field admin-field-full">Product name<input value={draft.name} maxLength={160} onChange={event => updateDraft('name', event.target.value)} placeholder="e.g. Ivory Embroidered Lehenga" required /></label><label className="admin-form-field">Category<input list="fida-product-categories" value={draft.category} maxLength={100} onChange={event => updateDraft('category', event.target.value)} placeholder="Choose or enter a category" required /><datalist id="fida-product-categories">{availableCategories.map(category => <option value={category} key={category} />)}</datalist></label><label className="admin-form-field">Price / display label<input value={draft.price} maxLength={100} onChange={event => updateDraft('price', event.target.value)} placeholder="e.g. ₹12,500 or On enquiry" /><small>Leave blank to show “Details & availability on enquiry”.</small></label><label className="admin-form-field admin-field-full">Product description<textarea value={draft.description} maxLength={8000} onChange={event => updateDraft('description', event.target.value)} rows={4} placeholder="Describe the silhouette, fabric, craft and details…" /></label><label className="admin-form-field admin-field-full">Image URL<input value={draft.image} onChange={event => { updateDraft('image', event.target.value); setImageFile(null); }} placeholder="https://… or /assets/products/…" /><small>Use an HTTPS image URL, or upload a file below. Local uploads are stored in PostgreSQL.</small></label></div>
                 <div className="admin-publish-options"><label className="admin-toggle"><input type="checkbox" checked={draft.published} onChange={event => updateDraft('published', event.target.checked)} /><span className="admin-toggle-track" /><span><strong>Publish to storefront</strong><small>Customers can see this product on /products.</small></span></label><label className="admin-toggle"><input type="checkbox" checked={draft.featured} onChange={event => updateDraft('featured', event.target.checked)} /><span className="admin-toggle-track" /><span><strong>Feature on homepage</strong><small>Show this piece in the featured collection.</small></span></label></div>
               </div>
               <aside className="admin-image-panel"><p className="admin-kicker">PRODUCT IMAGE</p><div className={`admin-image-preview ${imagePreview ? 'has-image' : ''}`}>{imagePreview ? <img key={imagePreview} src={imagePreview} alt="Product preview" onError={event => { event.currentTarget.style.display = 'none'; }} /> : <div><ImagePlus size={30} /><span>Image preview</span></div>}</div><label className="admin-upload-button"><Upload size={16} />{imageFile ? 'Choose another image' : 'Upload image'}<input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" onChange={event => chooseImage(event.target.files?.[0])} /></label>{imageFile && <p className="admin-upload-file"><Check size={13} />{imageFile.name}</p>}<p className="admin-upload-tip">JPG, PNG or WebP · Up to 10 MB; large photos are optimized to fit. GIF and AVIF · Up to 2 MB. Uploaded photos are stored in PostgreSQL.</p></aside>
             </div>
             {error && <div className="admin-alert" role="alert"><CircleAlert size={16} />{error}</div>}
             <footer className="admin-editor-footer"><button type="button" className="admin-secondary-button" onClick={closeEditor}>Cancel</button><button className="admin-primary-button" type="submit" disabled={saving}>{saving ? 'Saving product…' : editing ? 'Save changes' : 'Add product'}{!saving && <ArrowRight size={16} />}</button></footer>
+          </form>
+        </section>
+      </div>}
+
+      {categoryEditorOpen && <div className="admin-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget && !categorySaving) setCategoryEditorOpen(false); }}>
+        <section className="admin-editor-modal" role="dialog" aria-modal="true" aria-labelledby="admin-category-title">
+          <header className="admin-editor-header"><div><p className="admin-kicker">COLLECTION MANAGEMENT</p><h2 id="admin-category-title">{editingCategory ? 'Edit category' : 'Manage categories'}</h2><p>New categories appear on the storefront immediately, even before products are added.</p></div><button className="admin-icon-button" type="button" onClick={() => { setCategoryEditorOpen(false); setEditingCategory(null); }} aria-label="Close categories"><X size={20} /></button></header>
+          <form className="admin-editor-form" onSubmit={saveCategory}>
+            <div className="admin-form-grid">
+              <label className="admin-form-field admin-field-full">Category name<input value={categoryName} maxLength={100} onChange={event => setCategoryName(event.target.value)} placeholder="e.g. Handbags" required /></label>
+              <label className="admin-form-field admin-field-full">Main category<select value={categoryParent} onChange={event => setCategoryParent(event.target.value as Category['parent'])}><option value="women">Women’s Wear</option><option value="accessories">Accessories</option></select></label>
+            </div>
+            {categoryError && <div className="admin-alert" role="alert"><CircleAlert size={16} />{categoryError}</div>}
+            <div className="admin-table-scroll"><table className="admin-product-table"><thead><tr><th>CATEGORY</th><th>MAIN CATEGORY</th><th>PRODUCTS</th><th>ACTIONS</th></tr></thead><tbody>{categories.map(category => <tr key={category.id}><td>{category.name}</td><td>{category.parent === 'women' ? 'Women’s Wear' : 'Accessories'}</td><td>{category.product_count}</td><td><div className="admin-row-actions"><button type="button" title={`Edit ${category.name}`} aria-label={`Edit ${category.name}`} onClick={() => openCategoryEditor(category)}><Edit3 size={16} /></button><button type="button" className="is-danger" title={category.product_count ? 'Move products before deleting' : `Delete ${category.name}`} aria-label={`Delete ${category.name}`} disabled={category.product_count > 0} onClick={() => void deleteCategory(category)}><Trash2 size={16} /></button></div></td></tr>)}</tbody></table></div>
+            <footer className="admin-editor-footer"><button type="button" className="admin-secondary-button" onClick={() => { setCategoryEditorOpen(false); setEditingCategory(null); }} disabled={categorySaving}>Done</button><button className="admin-primary-button" type="submit" disabled={categorySaving}>{categorySaving ? 'Saving…' : editingCategory ? 'Update category' : 'Add category'}{!categorySaving && <ArrowRight size={16} />}</button></footer>
           </form>
         </section>
       </div>}
