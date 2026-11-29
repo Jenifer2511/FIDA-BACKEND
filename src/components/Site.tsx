@@ -882,7 +882,7 @@ const categoryImage = (category: string) => {
             {renderCategoryCard('Accessories', categoryImage('Accessories'), 'Discover bags and finishing touches', true)}
           </div>
         ) : filter === WOMEN ? (
-          <div className="collection-category-grid collection-women-categories">
+          <div className="collection-category-grid collection-women-categories collection-women-wear-categories">
             {womenCategories.map(category => renderCategoryCard(category, categoryImage(category), 'Explore this category'))}
           </div>
         ) : filter === 'Accessories' && accessorySubcategories.length ? (

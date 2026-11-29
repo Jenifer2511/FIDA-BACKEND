@@ -170,6 +170,9 @@
   .site .collection-main-categories { grid-template-columns: 1fr; }
   .site .collection-women-categories { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .site .collection-category-photo { height: 190px; }
+  .site .collection-women-wear-categories .collection-category-photo { height: auto; aspect-ratio: 4 / 5; }
+  .site .collection-women-wear-categories .collection-category-photo img { object-fit: contain; object-position: center; }
+  .site .collection-women-wear-categories .collection-category-card:hover .collection-category-photo img { transform: none; }
   .site .collection-category-caption { padding: 14px; }
   .site .collection-category-caption h2 { font-size: 20px; }
   .site .collection-category-caption p { font-size: 12px; }
