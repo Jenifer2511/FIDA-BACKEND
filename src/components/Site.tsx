@@ -802,6 +802,10 @@ const fallbackImage = (category: string) => {
 const categoryImage = (category: string) => {
   const name = canonical(category);
 
+  if (name === 'Daily Wears') {
+    return 'https://cdn.builder.io/api/v1/image/assets%2F884d5fc485c54ebe866f566d5dc6bc5a%2F52d6f2ffe54140a8a94a0f2cde156812?format=webp&width=800&height=1200';
+  }
+
   if (['Kurtis', 'Sarees', 'Premium Abayas'].includes(name)) {
     return fallbackImage(name);
   }
