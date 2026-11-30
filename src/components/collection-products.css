@@ -12,7 +12,6 @@
 }
 .site .product-card .product-caption h3 { overflow-wrap: anywhere; }
 .site .product-card .product-price { color: #796b56; }
-.site .look-card > img { object-fit: contain; object-position: center; }
 
 /* Collection filters stay usable before products load and at narrow widths. */
 .site .home-category-links,

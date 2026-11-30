@@ -2,7 +2,6 @@
 
 
 import { CinematicLanding } from './CinematicLanding';
-import { initialProducts } from '@/lib/catalog';
 import {useEffect,useRef} from 'react';
 import {useReducedMotion} from 'motion/react';
 import {ArrowDown,ArrowUpRight} from 'lucide-react';
@@ -20,7 +19,6 @@ export const pageThemes={
 };
 export const responsivePhoto=(src:string)=>src.includes('/distinct/lehenga-')?{srcSet:src.replace('-4k.jpg','-mobile.webp')+' 1024w',sizes:'100vw'}:src.endsWith('-4k.jpg')?{srcSet:src.replace('-4k.jpg','-mobile.webp')+' 1600w, '+src+' 3840w',sizes:'(max-width: 760px) 100vw, 3840px'}:{};
 export function FashionBackdrop({page}:{page:SceneKind}){if(page==='home')return null;const t=pageThemes[page];return <div className={'page-scenery scenery-'+page} aria-hidden="true"><img src={t.image} {...responsivePhoto(t.image)} alt=""/><div/></div>}
-const looks = initialProducts.filter(p => p.featured).slice(0, 3).map(p => ({image:p.image,name:p.name,tag:p.category.toUpperCase()}));
 function ExistingCultureChapter({kind}:{kind:SceneKind}) {
  const root=useRef<HTMLElement>(null),stage=useRef<HTMLDivElement>(null),reduce=useReducedMotion();const theme=pageThemes[kind];
  useEffect(()=>{
@@ -62,7 +60,7 @@ function ExistingCultureChapter({kind}:{kind:SceneKind}) {
   });
   return()=>{disposed=true;release()};
  },[kind,reduce]);
- return <section className={'page-scene scene-'+kind+(reduce?' scene-reduced':'')} ref={root} data-theme={kind} data-choreography={{home:'webgl-expanding-portrait',products:'static-lookbook',enquiry:'woven-strip-reveal',contact:'diagonal-light-reveal',story:'drawn-thread-and-maker-spiral'}[kind]} aria-label={kind==='products'?'Products':theme.name}>
+ return <section className={'page-scene scene-'+kind+(reduce?' scene-reduced':'')} ref={root} data-theme={kind} data-choreography={{home:'webgl-expanding-portrait',products:'collection-hero',enquiry:'woven-strip-reveal',contact:'diagonal-light-reveal',story:'drawn-thread-and-maker-spiral'}[kind]} aria-label={kind==='products'?'Products':theme.name}>
   <div className="page-scene-stage" ref={stage}>
    <img className="scene-fallback-photo" src={theme.image} {...responsivePhoto(theme.image)} alt={theme.alt} fetchPriority="high"/>
    {kind !== 'products' && <FabricFilm images={[theme.image]} mode={kind} sectionRef={root}/>}<div className="scene-shade"/>
@@ -71,7 +69,6 @@ function ExistingCultureChapter({kind}:{kind:SceneKind}) {
    {kind==='contact'&&<><div className="contact-diagonal" aria-hidden="true"/><div className="contact-hello" aria-hidden="true">{'HELLO'.split('').map((letter,i)=><span className="contact-letter" key={i}>{letter}</span>)}</div><div className="contact-countries"><span className="contact-country">INDIA</span><span className="contact-country">SRI LANKA</span><span className="contact-country">UAE</span></div></>}
    {kind==='story'&&<><svg className="story-thread" viewBox="0 0 1200 700" preserveAspectRatio="none" aria-hidden="true"><path className="story-thread-path" pathLength="1" strokeDasharray="1" strokeDashoffset="1" d="M0 630C180 630 150 170 390 220S550 650 760 400 1000 140 1200 180"/></svg><figure className="craft-detail"><img src="/assets/culture/tailor-portrait-mobile.webp" alt="A traditional tailor carefully working at his sewing machine"/><figcaption>THE PERSON BEHIND EVERY PIECE</figcaption></figure></>}
    <div className="scene-copy">{kind!=='products'&&kind!=='enquiry'&&kind!=='contact'&&<p className="scene-eyebrow">{theme.name}</p>}<h1>{kind==='enquiry'?<><span className="scene-word-mask"><span className="scene-word">Every detail.</span></span><span className="scene-word-mask"><em className="scene-word">Your story.</em></span></>:kind==='story'?<><span className="scene-word-mask"><span className="craft-word">Made by hand.</span></span><span className="scene-word-mask"><em className="craft-word">Held by heart.</em></span></>:theme.title}</h1><p className="scene-description">{theme.description}</p></div>
-   {kind==='products'&&<div className="look-stack" aria-label="Featured fashion look"><article className="look-card is-static" key={looks[0].image}><img src={looks[0].image} alt={looks[0].name}/><div><p>{looks[0].tag}</p><h2>{looks[0].name}</h2></div></article></div>}
    <div className="scene-bottom"><span><ArrowDown size={15}/>{theme.cue}</span><span className="scene-progress"><i/></span><a href={theme.link}>{theme.action}<ArrowUpRight size={16}/></a></div>
   </div>
  </section>;

@@ -117,8 +117,6 @@ body {
   font: 500 var(--type-label)/1.6 var(--sans); letter-spacing: .04em;
 }
 .site .scene-bottom > a, .site .culture-bottom > a { font: 500 var(--type-small)/1.5 var(--sans); }
-.site .look-card h2 { font: 500 clamp(18px, 1.8vw, 24px)/1.35 var(--sans); letter-spacing: -.015em; }
-.site .look-card > div p { font: 500 11px/1.5 var(--sans); letter-spacing: .05em; }
 .site .contact-hello { font-weight: 400; letter-spacing: .02em; }
 .site .craft-detail figcaption { font: 500 10px/1.5 var(--sans); letter-spacing: .025em; }
 
@@ -209,8 +207,6 @@ body {
   .site .scene-bottom > a { font-size: 13px; max-width: 47%; gap: 10px; margin-left: auto; }
   .site .scene-progress { position: absolute; left: 0; right: 0; bottom: -10px; width: 100%; }
   .site .contact-countries { font-size: 11px; letter-spacing: .02em; flex-wrap: wrap; }
-  .site .look-card h2 { font-size: 18px; }
-  .site .look-card > div p { font-size: 11px; }
   .site .craft-detail figcaption { font-size: 10px; margin-top: 5px; }
   .site .craft-detail img { height: calc(100% - 38px); }
   .site .unfold-manifesto h2, .site .section-heading h2, .site .world-heading h2,
