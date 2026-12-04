@@ -20,3 +20,4 @@
 .scene-enquiry .scene-word{transform:translateY(110%)}.contact-letter{opacity:0;transform:translateY(125%) rotateX(-70deg)}.contact-country{opacity:0;transform:translateX(30%)}.craft-word{opacity:0;transform:translateY(100%)}
 .scene-contact .scene-fallback-photo{filter:brightness(.25) sepia(.35)}.scene-products .scene-fallback-photo{filter:brightness(.85)}.scene-enquiry .scene-fallback-photo{transform:scale(1.25)}.scene-story .scene-fallback-photo{transform:scale(1.15)}
 @media(prefers-reduced-motion:reduce){.contact-country{opacity:1!important;transform:none!important}.scene-word,.craft-word{opacity:1!important;transform:none!important}.scene-contact .scene-fallback-photo{filter:brightness(.7)}}
+.scene-products{height:100svh}.scene-products .page-scene-stage{position:relative}.scene-products .look-card{opacity:1;will-change:auto}

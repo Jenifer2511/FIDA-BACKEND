@@ -769,7 +769,7 @@ function Products() {
       ? value === 'Sarees' || value === 'Off Sarees'
       : normalise(value) === normalise(category);
   };
-  const categoryProducts = isCategoryPage ? products.filter(product => belongsTo(product, filter)) : [];
+  const categoryProducts = isCategoryPage ? products.filter(product => product.id !== 'fida-sage-embroidered-lehenga' && product.id !== 'fida-ivory-embroidered-lehenga' && product.id !== 'fida-navy-draped-gown' && belongsTo(product, filter)) : [];
   const visible = categoryProducts.filter(product =>
     `${product.name} ${product.category} ${product.description}`.toLowerCase().includes(search.trim().toLowerCase()),
   );
