@@ -28,6 +28,11 @@ CREATE TABLE IF NOT EXISTS categories (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+ALTER TABLE categories
+  ADD COLUMN IF NOT EXISTS thumbnail_data BYTEA,
+  ADD COLUMN IF NOT EXISTS thumbnail_mime_type TEXT,
+  ADD COLUMN IF NOT EXISTS thumbnail_revision UUID;
+
 CREATE UNIQUE INDEX IF NOT EXISTS categories_name_case_insensitive_idx
   ON categories (lower(name));
 

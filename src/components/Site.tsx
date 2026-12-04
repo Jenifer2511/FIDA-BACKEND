@@ -402,6 +402,7 @@ type StorefrontCategory = {
   id: string;
   name: string;
   parent: 'women' | 'accessories';
+  thumbnail?: string | null;
 };
 
 function useCategories() {
@@ -801,6 +802,8 @@ const fallbackImage = (category: string) => {
 
 const categoryImage = (category: string) => {
   const name = canonical(category);
+  const thumbnail = databaseCategories.find(item => normalise(item.name) === normalise(name))?.thumbnail;
+  if (thumbnail?.startsWith('/api/category-thumbnail?')) return thumbnail;
 
   if (['Kurtis', 'Sarees', 'Premium Abayas'].includes(name)) {
     return fallbackImage(name);
@@ -837,7 +840,7 @@ const categoryImage = (category: string) => {
           if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
           event.preventDefault(); navigate(category);
         }}>
-        <div className="collection-category-photo"><img src={image} alt="" loading="lazy" onError={event => {
+        <div className="collection-category-photo"><img key={image} src={image} alt="" loading="lazy" onError={event => {
           if (event.currentTarget.dataset.fallback) return;
           event.currentTarget.dataset.fallback = 'true';
           event.currentTarget.src = fallbackImage(category);
